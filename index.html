@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>L-Imperattiv - Crossword</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useMemo, useRef, useEffect } = React;
+
+    const SvgIcon = ({ size, className, children }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24"
+        fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+        className={className}>{children}</svg>
+    );
+    const CheckCircle = ({ size = 24, className = '' }) => (
+      <SvgIcon size={size} className={className}>
+        <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
+      </SvgIcon>
+    );
+    const XCircle = ({ size = 24, className = '' }) => (
+      <SvgIcon size={size} className={className}>
+        <circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>
+      </SvgIcon>
+    );
+    const RotateCcw = ({ size = 24, className = '' }) => (
+      <SvgIcon size={size} className={className}>
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+      </SvgIcon>
+    );
+    const Award = ({ size = 24, className = '' }) => (
+      <SvgIcon size={size} className={className}>
+        <circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
+      </SvgIcon>
+    );
+    const Star = ({ size = 24, className = '' }) => (
+      <SvgIcon size={size} className={className}>
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+      </SvgIcon>
+    );
+    const Sparkles = ({ size = 24, className = '' }) => (
+      <SvgIcon size={size} className={className}>
+        <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
+        <path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/>
+      </SvgIcon>
+    );
+
+    // Enhanced styles for a more colorful and bold UI
+    const fontStyles = `
+      @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700;800&display=swap');
+
+      body {
+        font-family: 'Quicksand', sans-serif;
+        background-color: #f0f9ff;
+        margin: 0;
+      }
+
+      .kid-shadow {
+        box-shadow: 6px 6px 0px 0px rgba(0,0,0,0.1);
+      }
+
+      /* Animated Rainbow Text */
+      .rainbow-text {
+        background: linear-gradient(
+          to right,
+          #ff0000, #ff7f00, #ffcc00, #00ff00, #0000ff, #4b0082, #9400d3
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        background-size: 400% 400%;
+        animation: rainbow-animation 8s ease infinite;
+      }
+
+      @keyframes rainbow-animation {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+      }
+
+      @keyframes float {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-10px); }
+      }
+
+      .float-animation {
+        animation: float 3s ease-in-out infinite;
+      }
+    `;
+
+    const WORDS = [
+      { id: '1D', word: 'GĦUM', clue: 'Swim', row: 0, col: 13, dir: 'down', num: 1 },
+      { id: '2D', word: 'AQBEŻ', clue: 'Jump', row: 1, col: 5, dir: 'down', num: 2 },
+      { id: '3D', word: 'KUL', clue: 'Eat', row: 1, col: 10, dir: 'down', num: 3 },
+      { id: '4A', word: 'TKELLEM', clue: 'Talk', row: 3, col: 7, dir: 'across', num: 4 },
+      { id: '5D', word: 'KANTA', clue: 'Sing', row: 3, col: 8, dir: 'down', num: 5 },
+      { id: '6A', word: 'IŻFEN', clue: 'Dance', row: 5, col: 4, dir: 'across', num: 6 },
+      { id: '6D', word: 'IXROB', clue: 'Drink', row: 5, col: 4, dir: 'down', num: 6 },
+      { id: '7D', word: 'POĠĠI', clue: 'Sit', row: 7, col: 1, dir: 'down', num: 7 },
+      { id: '8A', word: 'ORQOD', clue: 'Sleep', row: 8, col: 1, dir: 'across', num: 8 },
+      { id: '9A', word: 'IĠRI', clue: 'Run', row: 10, col: 0, dir: 'across', num: 9 },
+      { id: '10D', word: 'IMXI', clue: 'Walk', row: 10, col: 3, dir: 'down', num: 10 },
+    ];
+
+    const GRID_SIZE = 14;
+
+    const normalizeLetter = (char) => {
+      if (!char) return '';
+      return char.toUpperCase()
+        .replace(/Ħ/g, 'H')
+        .replace(/Ġ/g, 'G')
+        .replace(/Ż/g, 'Z')
+        .replace(/Ċ/g, 'C');
+    };
+
+    function App() {
+      const [userInputs, setUserInputs] = useState({});
+      const [selectedCell, setSelectedCell] = useState(null);
+      const [activeWordId, setActiveWordId] = useState(null);
+      const [status, setStatus] = useState('playing');
+
+      const cellRefs = useRef({});
+
+      const gridMap = useMemo(() => {
+        const map = {};
+        WORDS.forEach(wordObj => {
+          let r = wordObj.row;
+          let c = wordObj.col;
+          for (let i = 0; i < wordObj.word.length; i++) {
+            const key = `${r}-${c}`;
+            if (!map[key]) {
+              map[key] = { char: wordObj.word[i], words: [], num: null };
+            }
+            map[key].words.push(wordObj.id);
+            if (i === 0 && wordObj.num && !map[key].num) {
+              map[key].num = wordObj.num;
+            }
+            if (wordObj.dir === 'across') c++;
+            else r++;
+          }
+        });
+        return map;
+      }, []);
+
+      const handleCellClick = (r, c) => {
+        if (status !== 'playing') return;
+        const key = `${r}-${c}`;
+        const cellData = gridMap[key];
+        if (!cellData) return;
+        if (selectedCell && selectedCell.r === r && selectedCell.c === c) {
+          if (cellData.words.length > 1) {
+            const currentIndex = cellData.words.indexOf(activeWordId);
+            const nextIndex = (currentIndex + 1) % cellData.words.length;
+            setActiveWordId(cellData.words[nextIndex]);
+          }
+        } else {
+          setSelectedCell({ r, c });
+          if (!activeWordId || !cellData.words.includes(activeWordId)) {
+            setActiveWordId(cellData.words[0]);
+          }
+        }
+      };
+
+      const handleInputChange = (e, r, c) => {
+        if (status !== 'playing') return;
+        let val = e.target.value.slice(-1).toUpperCase();
+        setUserInputs(prev => ({ ...prev, [`${r}-${c}`]: val }));
+        if (val !== '') advanceCursor(r, c, 1);
+      };
+
+      const advanceCursor = (r, c, step) => {
+        if (!activeWordId) return;
+        const wordObj = WORDS.find(w => w.id === activeWordId);
+        if (!wordObj) return;
+        let nextR = r;
+        let nextC = c;
+        if (wordObj.dir === 'across') nextC += step;
+        else nextR += step;
+        const nextKey = `${nextR}-${nextC}`;
+        if (gridMap[nextKey] && gridMap[nextKey].words.includes(activeWordId)) {
+          setSelectedCell({ r: nextR, c: nextC });
+          cellRefs.current[nextKey]?.focus();
+        }
+      };
+
+      const handleKeyDown = (e, r, c) => {
+        if (status !== 'playing') return;
+        if (e.key === 'Backspace') {
+          const key = `${r}-${c}`;
+          if (!userInputs[key]) {
+            e.preventDefault();
+            advanceCursor(r, c, -1);
+          } else {
+            setUserInputs(prev => ({ ...prev, [key]: '' }));
+          }
+        } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          let nr = r, nc = c;
+          if (e.key === 'ArrowUp') nr--;
+          if (e.key === 'ArrowDown') nr++;
+          if (e.key === 'ArrowLeft') nc--;
+          if (e.key === 'ArrowRight') nc++;
+          const nkey = `${nr}-${nc}`;
+          if (gridMap[nkey]) {
+            setSelectedCell({ r: nr, c: nc });
+            cellRefs.current[nkey]?.focus();
+            if (!gridMap[nkey].words.includes(activeWordId)) {
+              setActiveWordId(gridMap[nkey].words[0]);
+            }
+          }
+        }
+      };
+
+      const handleCheck = () => {
+        setStatus('checked');
+        setSelectedCell(null);
+        setActiveWordId(null);
+      };
+
+      const handleReset = () => {
+        setUserInputs({});
+        setStatus('playing');
+        setSelectedCell(null);
+        setActiveWordId(null);
+      };
+
+      const getCellClasses = (r, c) => {
+        const key = `${r}-${c}`;
+        const cellData = gridMap[key];
+        if (!cellData) return 'bg-transparent border-transparent';
+        let classes = 'bg-white border-2 border-sky-400 font-extrabold text-xl md:text-2xl text-center text-sky-900 transition-all kid-shadow ';
+        if (status === 'checked') {
+          const isCorrect = normalizeLetter(userInputs[key]) === normalizeLetter(cellData.char);
+          if (userInputs[key] && isCorrect) classes += 'bg-green-300 border-green-500 text-green-900 ';
+          else if (userInputs[key] && !isCorrect) classes += 'bg-red-300 border-red-500 text-red-900 ';
+          else classes += 'bg-gray-100 border-gray-300 ';
+        } else {
+          const isSelected = selectedCell?.r === r && selectedCell?.c === c;
+          const isInActiveWord = activeWordId && cellData.words.includes(activeWordId);
+          if (isSelected) classes += 'bg-yellow-300 border-yellow-500 outline-none ring-4 ring-yellow-200 z-10 scale-105 ';
+          else if (isInActiveWord) classes += 'bg-yellow-50 border-yellow-200 ';
+          else classes += 'hover:bg-sky-50 focus:outline-none focus:bg-yellow-50 ';
+        }
+        return classes;
+      };
+
+      const allCorrect = useMemo(() => {
+        if (status !== 'checked') return false;
+        for (const key in gridMap) {
+          if (normalizeLetter(userInputs[key]) !== normalizeLetter(gridMap[key].char)) return false;
+        }
+        return true;
+      }, [status, userInputs, gridMap]);
+
+      return (
+        <>
+          <style>{fontStyles}</style>
+          <div className="min-h-screen p-4 md:p-8 flex flex-col items-center">
+
+            {/* Colorful and Bold Title Section */}
+            <div className="text-center mb-10 float-animation">
+              <div className="flex items-center justify-center gap-3 mb-2">
+                <Star className="text-yellow-400 fill-yellow-400" size={32} />
+                <h1 className="text-5xl md:text-8xl font-[800] tracking-tighter rainbow-text drop-shadow-md">
+                  L-IMPERATTIV
+                </h1>
+                <Star className="text-yellow-400 fill-yellow-400" size={32} />
+              </div>
+              <div className="flex items-center justify-center gap-2">
+                 <div className="h-1.5 w-16 bg-red-400 rounded-full"></div>
+                 <Sparkles className="text-sky-400" size={24} />
+                 <div className="h-1.5 w-16 bg-blue-400 rounded-full"></div>
+              </div>
+            </div>
+
+            <div className="flex flex-col lg:flex-row gap-8 w-full max-w-6xl justify-center items-start">
+
+              <div className="flex-shrink-0 bg-white p-4 md:p-6 rounded-[2.5rem] kid-shadow border-[6px] border-sky-300 w-full lg:w-auto overflow-x-auto">
+                <div
+                  className="grid gap-1 md:gap-2 mx-auto"
+                  style={{
+                    gridTemplateColumns: `repeat(${GRID_SIZE}, minmax(0, 1fr))`,
+                    width: 'fit-content'
+                  }}
+                >
+                  {Array.from({ length: GRID_SIZE }).map((_, r) => (
+                    Array.from({ length: GRID_SIZE }).map((_, c) => {
+                      const key = `${r}-${c}`;
+                      const cellData = gridMap[key];
+                      return (
+                        <div key={key} className="relative w-8 h-8 md:w-12 md:h-12 flex items-center justify-center">
+                          {cellData ? (
+                            <>
+                              <input
+                                ref={el => cellRefs.current[key] = el}
+                                type="text"
+                                maxLength={1}
+                                value={userInputs[key] || ''}
+                                onChange={(e) => handleInputChange(e, r, c)}
+                                onClick={() => handleCellClick(r, c)}
+                                onKeyDown={(e) => handleKeyDown(e, r, c)}
+                                readOnly={status === 'checked'}
+                                className={`w-full h-full rounded-lg md:rounded-xl uppercase p-0 m-0 cursor-pointer ${getCellClasses(r, c)}`}
+                              />
+                              {cellData.num && (
+                                <span className="absolute top-0.5 left-1 md:top-1 md:left-1.5 text-[10px] md:text-xs font-black text-sky-800 pointer-events-none">
+                                  {cellData.num}
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            <div className="w-full h-full bg-transparent"></div>
+                          )}
+                        </div>
+                      );
+                    })
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex-1 w-full bg-white p-6 rounded-[2.5rem] kid-shadow border-[6px] border-yellow-300">
+                <div className="flex flex-col sm:flex-row gap-4 mb-8">
+                  <button
+                    onClick={handleCheck}
+                    disabled={status === 'checked'}
+                    className="flex-1 bg-green-500 hover:bg-green-600 text-white font-black py-4 px-6 rounded-2xl kid-shadow text-xl transition-transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 border-b-8 border-green-700"
+                  >
+                    <CheckCircle size={28} /> CHECK WORDS
+                  </button>
+                  <button
+                    onClick={handleReset}
+                    className="flex-1 bg-sky-400 hover:bg-sky-500 text-white font-black py-4 px-6 rounded-2xl kid-shadow text-xl transition-transform active:scale-95 flex items-center justify-center gap-2 border-b-8 border-sky-600"
+                  >
+                    <RotateCcw size={28} /> TRY AGAIN
+                  </button>
+                </div>
+
+                {status === 'checked' && (
+                  <div className={`mb-8 p-4 rounded-2xl kid-shadow border-4 text-center text-xl font-black flex items-center justify-center gap-3 ${allCorrect ? 'bg-green-100 text-green-700 border-green-400' : 'bg-red-100 text-red-700 border-red-400'}`}>
+                    {allCorrect ? (
+                      <><Award size={32} className="text-yellow-500" /> WELL DONE! 🎉</>
+                    ) : (
+                      <><XCircle size={32} /> TRY AGAIN! 💪</>
+                    )}
+                  </div>
+                )}
+
+                <div className="grid md:grid-cols-2 gap-8">
+                  <div>
+                    <h2 className="text-2xl font-black mb-4 text-purple-600 flex items-center gap-2 bg-purple-50 py-2 px-4 rounded-xl w-max border-2 border-purple-100">
+                      ➡️ ACROSS
+                    </h2>
+                    <ul className="space-y-3">
+                      {WORDS.filter(w => w.dir === 'across').map(w => (
+                        <li
+                          key={w.id}
+                          onClick={() => { if (status === 'playing') { setSelectedCell({ r: w.row, c: w.col }); setActiveWordId(w.id); cellRefs.current[`${w.row}-${w.col}`]?.focus(); }}}
+                          className={`text-lg p-3 rounded-xl border-2 transition-all cursor-pointer flex items-center gap-3 ${activeWordId === w.id ? 'bg-yellow-100 border-yellow-400 text-yellow-900 kid-shadow font-black scale-[1.02]' : 'bg-gray-50 border-gray-100 text-gray-700 hover:bg-sky-50 hover:border-sky-100'}`}
+                        >
+                          <span className="bg-white w-8 h-8 rounded-full flex items-center justify-center font-black text-purple-600 border-2 border-purple-100">
+                            {w.num}
+                          </span>
+                          {w.clue.toUpperCase()}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div>
+                    <h2 className="text-2xl font-black mb-4 text-orange-600 flex items-center gap-2 bg-orange-50 py-2 px-4 rounded-xl w-max border-2 border-orange-100">
+                      ⬇️ DOWN
+                    </h2>
+                    <ul className="space-y-3">
+                      {WORDS.filter(w => w.dir === 'down').map(w => (
+                        <li
+                          key={w.id}
+                          onClick={() => { if (status === 'playing') { setSelectedCell({ r: w.row, c: w.col }); setActiveWordId(w.id); cellRefs.current[`${w.row}-${w.col}`]?.focus(); }}}
+                          className={`text-lg p-3 rounded-xl border-2 transition-all cursor-pointer flex items-center gap-3 ${activeWordId === w.id ? 'bg-yellow-100 border-yellow-400 text-yellow-900 kid-shadow font-black scale-[1.02]' : 'bg-gray-50 border-gray-100 text-gray-700 hover:bg-sky-50 hover:border-sky-100'}`}
+                        >
+                          <span className="bg-white w-8 h-8 rounded-full flex items-center justify-center font-black text-orange-600 border-2 border-orange-100">
+                            {w.num}
+                          </span>
+                          {w.clue.toUpperCase()}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
